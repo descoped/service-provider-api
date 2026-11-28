@@ -95,6 +95,9 @@ The provider receives an unmodifiable copy of the configuration, with every requ
   `provides` it may have a public static `provider()` method instead, as `ServiceLoader` allows; on the class path
   and in an automatic module it may not. The `@ProviderName` annotation goes on
   the class named in `provides` or in `META-INF/services`.
+- **Which providers are installed.** `ProviderConfigurator.providerNames(StorageInitializer.class)` returns their
+  names, sorted, without instantiating any: for a health check, a startup check of a configured name, or a list of
+  the choices. `providerNames(ServiceLoader)` takes a loader of your own.
 - **Your own `ServiceLoader`.** For providers in a particular class loader or module layer, pass a loader:
   `ProviderConfigurator.configure(ServiceLoader.load(layer, StorageInitializer.class), "memory", configuration)`. The
   module that creates the loader declares `uses`, as usual.
@@ -115,7 +118,7 @@ permission to load it, not resolution of provider modules.
 
 | Exception | When |
 |---|---|
-| `ProviderException` | No provider, or more than one, has the name. Or a provider of the service has no `@ProviderName`. The message lists the names that are available. |
+| `ProviderException` | No provider, or more than one, has the name. Or a provider of the service has no `@ProviderName`, or a blank one; `providerNames` fails for the same two reasons. The message lists the names that are available. |
 | `IllegalArgumentException` | The name is blank, or the configuration lacks a key from `configurationKeys()`. |
 | `NullPointerException` | An argument, or a key or value in the configuration, is `null`. |
 | `ServiceConfigurationError` | `ServiceLoader` cannot load or instantiate a provider. |

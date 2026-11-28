@@ -45,7 +45,8 @@ public final class ProviderConfigurator {
      * @param <T>           the service type
      * @return what the provider's {@link ProviderInitializer#initialize(Map)} returns
      * @throws ProviderException                   if no provider, or more than one, is named {@code providerName}, or
-     *                                             a provider is not annotated with {@link ProviderName}
+     *                                             a provider is not annotated with {@link ProviderName} or its name
+     *                                             is blank
      * @throws IllegalArgumentException            if {@code providerName} is blank, or the configuration lacks a key
      *                                             the provider requires
      * @throws NullPointerException                if an argument, or a key or value in {@code configuration}, is
@@ -71,7 +72,8 @@ public final class ProviderConfigurator {
      * @param <T>           the service type
      * @return what the provider's {@link ProviderInitializer#initialize(Map)} returns
      * @throws ProviderException                   if no provider, or more than one, is named {@code providerName}, or
-     *                                             a provider is not annotated with {@link ProviderName}
+     *                                             a provider is not annotated with {@link ProviderName} or its name
+     *                                             is blank
      * @throws IllegalArgumentException            if {@code providerName} is blank, or the configuration lacks a key
      *                                             the provider requires
      * @throws NullPointerException                if an argument, or a key or value in {@code configuration}, is
@@ -90,14 +92,9 @@ public final class ProviderConfigurator {
         List<ServiceLoader.Provider<T>> matches = new ArrayList<>();
         Set<String> names = new TreeSet<>();
         loader.stream().forEach(provider -> {
-            Class<?> type = provider.type();
-            ProviderName name = type.getAnnotation(ProviderName.class);
-            if (name == null) {
-                throw new ProviderException("Provider " + type.getName() + " is not annotated with @"
-                        + ProviderName.class.getSimpleName());
-            }
-            names.add(name.value());
-            if (providerName.equals(name.value())) {
+            String name = nameOf(provider);
+            names.add(name);
+            if (providerName.equals(name)) {
                 matches.add(provider);
             }
         });
@@ -117,6 +114,54 @@ public final class ProviderConfigurator {
             throw new IllegalArgumentException("Provider '" + providerName + "' is missing configuration: " + missing);
         }
         return initializer.initialize(config);
+    }
+
+    /**
+     * The names of the providers of {@code service}, loaded as {@link #configure(Class, String, Map)} loads them. No
+     * provider is instantiated. Use it to report or check which providers are installed.
+     *
+     * @param service the service interface
+     * @return an unmodifiable set of the names, sorted; a name that more than one provider has is listed once
+     * @throws ProviderException                   if a provider is not annotated with {@link ProviderName}, or its
+     *                                             name is blank
+     * @throws NullPointerException                if {@code service} is {@code null}
+     * @throws java.util.ServiceConfigurationError if a provider cannot be loaded
+     */
+    public static Set<String> providerNames(Class<? extends ProviderInitializer<?>> service) {
+        Objects.requireNonNull(service, "service");
+        ProviderConfigurator.class.getModule().addUses(service);
+        return providerNames(ServiceLoader.load(service));
+    }
+
+    /**
+     * The names of the providers in {@code loader}. No provider is instantiated.
+     *
+     * @param loader the providers
+     * @return an unmodifiable set of the names, sorted; a name that more than one provider has is listed once
+     * @throws ProviderException                   if a provider is not annotated with {@link ProviderName}, or its
+     *                                             name is blank
+     * @throws NullPointerException                if {@code loader} is {@code null}
+     * @throws java.util.ServiceConfigurationError if a provider cannot be loaded
+     */
+    public static Set<String> providerNames(ServiceLoader<? extends ProviderInitializer<?>> loader) {
+        Objects.requireNonNull(loader, "loader");
+        Set<String> names = new TreeSet<>();
+        loader.stream().forEach(provider -> names.add(nameOf(provider)));
+        return Collections.unmodifiableSet(names);
+    }
+
+    private static String nameOf(ServiceLoader.Provider<?> provider) {
+        Class<?> type = provider.type();
+        ProviderName name = type.getAnnotation(ProviderName.class);
+        if (name == null) {
+            throw new ProviderException("Provider " + type.getName() + " is not annotated with @"
+                    + ProviderName.class.getSimpleName());
+        }
+        if (name.value().isBlank()) {
+            throw new ProviderException("Provider " + type.getName() + " has a blank @"
+                    + ProviderName.class.getSimpleName());
+        }
+        return name.value();
     }
 
     /**

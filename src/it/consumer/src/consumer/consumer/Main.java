@@ -7,9 +7,9 @@ import io.descoped.service.provider.api.ProviderException;
 import java.util.Map;
 
 /**
- * Uses the library as an application would: select by name, configure from a prefixed subset, fail on a wrong name.
- * The providers live in modules this one does not require: consumer.greeting.hello (explicit) and greeting.auto
- * (automatic). They are found because consumer.greeting declares uses for the service.
+ * Uses the library as an application would: list the providers, select by name, configure from a prefixed subset,
+ * fail on a wrong name. The providers live in modules this one does not require: consumer.greeting.hello (explicit)
+ * and greeting.auto (automatic). They are found because consumer.greeting declares uses for the service.
  */
 public final class Main {
 
@@ -38,11 +38,14 @@ public final class Main {
             check("from provider()".equals(method), "provider() method: " + method);
         }
 
+        String available = modulePath ? "[auto, hello, method]" : "[auto, hello]";
+        String names = ProviderConfigurator.providerNames(GreeterInitializer.class).toString();
+        check(available.equals(names), "provider names: " + names);
+
         try {
             ProviderConfigurator.configure(GreeterInitializer.class, "missing", Map.of());
             check(false, "unknown name rejected");
         } catch (ProviderException expected) {
-            String available = modulePath ? "[auto, hello, method]" : "[auto, hello]";
             check(expected.getMessage().endsWith("available: " + available), expected.getMessage());
         }
 
