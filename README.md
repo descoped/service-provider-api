@@ -111,8 +111,8 @@ The provider receives an unmodifiable copy of the configuration, with every requ
 | Your application is an automatic module (no `module-info.java`) | Start with `--add-modules <service module>` (or `ALL-MODULE-PATH`). An automatic module resolves the other automatic modules, provider jars included, but no explicit module: neither the service module nor, through its `requires transitive`, this library. Once added, the service module's `uses` binds the explicit provider modules. |
 | Everything on the class path | Nothing. `META-INF/services` registers the providers. |
 
-`configure(Class, ...)` calls `Module.addUses`, so this library needs no `uses` of its own for your service; that is
-permission to load it, not resolution of provider modules.
+`configure(Class, ...)` and `providerNames(Class)` call `Module.addUses`, so this library needs no `uses` of its own
+for your service; that is permission to load it, not resolution of provider modules.
 
 ### Errors
 
