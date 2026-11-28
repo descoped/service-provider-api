@@ -32,6 +32,9 @@ The tag is the version with a `v`, from 3.0.2 on. Earlier releases keep their ta
 - `~/.m2/settings.xml` has the server `central` with the Central Portal token and
   `<repositoryOrigins>https://central.sonatype.com</repositoryOrigins>`. Maven 3.10 only sends a server's credentials
   to the hosts it knows for that id. The owner's `secrets` profile (`-P secrets`) loads the token.
+- The Portal's Usage Center (Publishing Settings) has room this month: a release costs 1 of the namespace's releases
+  and 16 of its files. `-DskipUpload=true` on a `-P central` deploy builds `target/central-publishing/central-bundle.zip`
+  without uploading, to count them.
 - GPG signs with its default key, and the key's public part is on a key server Central checks
   (`keys.openpgp.org` or `keyserver.ubuntu.com`).
 
@@ -69,7 +72,7 @@ differs), so note `java -version` before the release: the GitHub release names i
 ### 3. Publish on Central
 
 In the Central Portal, under Deployments, check the deployment (the jar, sources, Javadoc, POM, their signatures and
-checksums) and press Publish. Publishing is final: a version on Central can never be changed or removed. It is on
+their MD5 and SHA-1 checksums: 16 files) and press Publish. Publishing is final: a version on Central can never be changed or removed. It is on
 `repo1.maven.org` after it is synced, usually within half an hour.
 
 ### 4. Publish the GitHub release
