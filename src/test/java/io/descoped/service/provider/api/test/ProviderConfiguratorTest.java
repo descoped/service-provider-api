@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -107,6 +108,44 @@ class ProviderConfiguratorTest {
         ProviderException e = assertThrows(ProviderException.class,
                 () -> ProviderConfigurator.configure(UnnamedInitializer.class, "anonymous", Map.of()));
         assertTrue(e.getMessage().contains("UnnamedInitializer$Anonymous"), e.getMessage());
+    }
+
+    @Test
+    void rejectsAProviderWithABlankName() {
+        ProviderException e = assertThrows(ProviderException.class,
+                () -> ProviderConfigurator.configure(BlankNameInitializer.class, "blank", Map.of()));
+        assertTrue(e.getMessage().contains("BlankNameInitializer$Blank has a blank @ProviderName"), e.getMessage());
+        assertThrows(ProviderException.class, () -> ProviderConfigurator.providerNames(BlankNameInitializer.class));
+    }
+
+    @Test
+    void listsTheProviderNamesSortedWithoutInstantiatingAny() {
+        int hi = HiInitializer.INSTANCES.get();
+        int hello = HelloInitializer.INSTANCES.get();
+        Set<String> names = ProviderConfigurator.providerNames(GreeterInitializer.class);
+        assertEquals(List.of("hello", "hi"), List.copyOf(names));
+        assertThrows(UnsupportedOperationException.class, () -> names.add("x"));
+        assertEquals(hi, HiInitializer.INSTANCES.get());
+        assertEquals(hello, HelloInitializer.INSTANCES.get());
+    }
+
+    @Test
+    void listsTheProviderNamesOfAServiceLoader() {
+        assertEquals(Set.of("hello", "hi"),
+                ProviderConfigurator.providerNames(ServiceLoader.load(GreeterInitializer.class)));
+        assertEquals(Set.of("same"), ProviderConfigurator.providerNames(DuplicateInitializer.class));
+        assertEquals(Set.of(), ProviderConfigurator.providerNames(UnregisteredInitializer.class));
+    }
+
+    @Test
+    void providerNamesRejectsAProviderWithoutANameAndNull() {
+        ProviderException e = assertThrows(ProviderException.class,
+                () -> ProviderConfigurator.providerNames(UnnamedInitializer.class));
+        assertTrue(e.getMessage().contains("UnnamedInitializer$Anonymous"), e.getMessage());
+        assertThrows(NullPointerException.class,
+                () -> ProviderConfigurator.providerNames((Class<GreeterInitializer>) null));
+        assertThrows(NullPointerException.class,
+                () -> ProviderConfigurator.providerNames((ServiceLoader<GreeterInitializer>) null));
     }
 
     @Test

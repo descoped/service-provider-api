@@ -10,6 +10,7 @@ open module io.descoped.service.provider.api.test {
     uses io.descoped.service.provider.api.test.DuplicateInitializer;
     uses io.descoped.service.provider.api.test.UnnamedInitializer;
     uses io.descoped.service.provider.api.test.UnregisteredInitializer;
+    uses io.descoped.service.provider.api.test.BlankNameInitializer;
 
     provides io.descoped.service.provider.api.test.GreeterInitializer with
             io.descoped.service.provider.api.test.HelloInitializer,
@@ -19,4 +20,6 @@ open module io.descoped.service.provider.api.test {
             io.descoped.service.provider.api.test.DuplicateInitializer.Second;
     provides io.descoped.service.provider.api.test.UnnamedInitializer with
             io.descoped.service.provider.api.test.UnnamedInitializer.Anonymous;
+    provides io.descoped.service.provider.api.test.BlankNameInitializer with
+            io.descoped.service.provider.api.test.BlankNameInitializer.Blank;
 }
