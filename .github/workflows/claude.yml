@@ -67,8 +67,15 @@ jobs:
           fetch-depth: 1
 
       # Comments Claude creates or edits from here on belong to this review.
+      # The time is GitHub's (the Date header of an API response), the clock
+      # that stamps the comments' updated_at, not the runner's.
       - name: Note when the review starts
-        run: echo "REVIEW_STARTED=$(date -u +%Y-%m-%dT%H:%M:%SZ)" >> "$GITHUB_ENV"
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          now=$(gh api --include rate_limit | sed -n 's/^[Dd]ate: //p' | tr -d '\r')
+          started=$(date -u -d "$now" +%Y-%m-%dT%H:%M:%SZ)
+          echo "REVIEW_STARTED=$started" >> "$GITHUB_ENV"
 
       - name: Run Claude Code
         uses: anthropics/claude-code-action@b316733c35db57a22f891345e735bf74e2ed4ac8  # v1 (v1.0.277)
