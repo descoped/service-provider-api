@@ -167,11 +167,6 @@ class ProviderConfiguratorTest {
     }
 
     @Test
-    void providerExceptionRejectsANullMessage() {
-        assertEquals("message", assertThrows(NullPointerException.class, () -> new ProviderException(null)).getMessage());
-    }
-
-    @Test
     void isThreadSafe() throws Exception {
         int hi = HiInitializer.INSTANCES.get();
         int hello = HelloInitializer.INSTANCES.get();

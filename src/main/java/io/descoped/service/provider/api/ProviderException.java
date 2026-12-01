@@ -1,7 +1,5 @@
 package io.descoped.service.provider.api;
 
-import java.util.Objects;
-
 /**
  * No provider, or more than one, has the requested name; or a provider is not annotated with {@link ProviderName},
  * or its name is blank.
@@ -16,9 +14,8 @@ public class ProviderException extends RuntimeException {
      * Creates the exception.
      *
      * @param message what went wrong
-     * @throws NullPointerException if {@code message} is {@code null}
      */
     public ProviderException(String message) {
-        super(Objects.requireNonNull(message, "message"));
+        super(message);
     }
 }

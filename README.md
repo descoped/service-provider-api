@@ -11,9 +11,7 @@ Selects a `java.util.ServiceLoader` provider by name and initializes it from a c
 registered the standard way: `provides` in `module-info.java`, or a `META-INF/services` file on the class path.
 
 - Java 17 or newer; a named JPMS module, `io.descoped.service.provider.api`, that also works on the class path.
-- No runtime dependencies, nothing logged. The one dependency, JSpecify, holds the nullness annotations that Kotlin
-  and null checkers read; nothing needs it at run time.
-- Kotlin: the API is null-marked, so Kotlin sees non-null types (see [Kotlin](#kotlin)).
+- No runtime dependencies, nothing logged.
 - Only the chosen provider is instantiated: the name is read from the provider class through
   `ServiceLoader.Provider.type()`.
 - Works with named modules, automatic modules and the class path, for the library, the service and the providers.
@@ -100,6 +98,9 @@ The provider receives an unmodifiable copy of the configuration, with every requ
 - **Which providers are installed.** `ProviderConfigurator.providerNames(StorageInitializer.class)` returns their
   names, sorted, without instantiating any: for a health check, a startup check of a configured name, or a list of
   the choices. `providerNames(ServiceLoader)` takes a loader of your own.
+- **Kotlin.** Kotlin services and providers work like Java ones. A provider is a `class`, not an `object`: an
+  `object` has no public constructor, and on the class path or in an automatic module `ServiceLoader` then fails
+  every lookup of the service, not only that provider's.
 - **Your own `ServiceLoader`.** For providers in a particular class loader or module layer, pass a loader:
   `ProviderConfigurator.configure(ServiceLoader.load(layer, StorageInitializer.class), "memory", configuration)`. The
   module that creates the loader declares `uses`, as usual.
@@ -115,34 +116,6 @@ The provider receives an unmodifiable copy of the configuration, with every requ
 
 `configure(Class, ...)` and `providerNames(Class)` call `Module.addUses`, so this library needs no `uses` of its own
 for your service; that is permission to load it, not resolution of provider modules.
-
-### Kotlin
-
-The API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin types it without platform types: names,
-configuration maps and results are non-null, and passing a `String?` or a `Map<String, String?>` is a compile error.
-A Kotlin provider is written like a Java one:
-
-```kotlin
-interface StorageInitializer : ProviderInitializer<Storage>
-
-@ProviderName("memory")
-class MemoryStorageInitializer : StorageInitializer {
-    override fun configurationKeys() = setOf("capacity")
-    override fun initialize(configuration: Map<String, String>) =
-        MemoryStorage(configuration.getValue("capacity").toInt())
-}
-
-val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "memory", mapOf("capacity" to "100"))
-```
-
-- **A provider is a `class`, not an `object`,** on the class path and in a jar without `module-info.java`. An
-  `object` has a private constructor, and `ServiceLoader` then fails every lookup of the service with
-  `ServiceConfigurationError`, not only the lookup of that provider. In a named module with `provides`, an `object`
-  works through a static `provider()` method: `@JvmStatic fun provider() = this`.
-- **On the module path without `module-info.java`** (the application as an automatic module), start with
-  `--add-modules kotlin.stdlib,<service module>`. An automatic module resolves the other automatic modules but no
-  explicit module, and both the Kotlin standard library and the service module are explicit. With a
-  `module-info.java` that `requires` them, or on the class path, no flag is needed.
 
 ### Errors
 
