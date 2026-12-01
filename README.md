@@ -11,7 +11,9 @@ Selects a `java.util.ServiceLoader` provider by name and initializes it from a c
 registered the standard way: `provides` in `module-info.java`, or a `META-INF/services` file on the class path.
 
 - Java 17 or newer; a named JPMS module, `io.descoped.service.provider.api`, that also works on the class path.
-- No runtime dependencies, nothing logged.
+- No runtime dependencies, nothing logged. The one dependency, JSpecify, holds the nullness annotations that Kotlin
+  and null checkers read; nothing needs it at run time.
+- Kotlin: the API is null-marked, so Kotlin sees non-null types (see [Kotlin](#kotlin)).
 - Only the chosen provider is instantiated: the name is read from the provider class through
   `ServiceLoader.Provider.type()`.
 - Works with named modules, automatic modules and the class path, for the library, the service and the providers.
@@ -20,7 +22,7 @@ registered the standard way: `provides` in `module-info.java`, or a `META-INF/se
 <dependency>
     <groupId>io.descoped.spi</groupId>
     <artifactId>service-provider-api</artifactId>
-    <version>3.0.0</version>
+    <version>3.0.1</version>
 </dependency>
 ```
 
@@ -95,6 +97,9 @@ The provider receives an unmodifiable copy of the configuration, with every requ
   `provides` it may have a public static `provider()` method instead, as `ServiceLoader` allows; on the class path
   and in an automatic module it may not. The `@ProviderName` annotation goes on
   the class named in `provides` or in `META-INF/services`.
+- **Which providers are installed.** `ProviderConfigurator.providerNames(StorageInitializer.class)` returns their
+  names, sorted, without instantiating any: for a health check, a startup check of a configured name, or a list of
+  the choices. `providerNames(ServiceLoader)` takes a loader of your own.
 - **Your own `ServiceLoader`.** For providers in a particular class loader or module layer, pass a loader:
   `ProviderConfigurator.configure(ServiceLoader.load(layer, StorageInitializer.class), "memory", configuration)`. The
   module that creates the loader declares `uses`, as usual.
@@ -108,14 +113,38 @@ The provider receives an unmodifiable copy of the configuration, with every requ
 | Your application is an automatic module (no `module-info.java`) | Start with `--add-modules <service module>` (or `ALL-MODULE-PATH`). An automatic module resolves the other automatic modules, provider jars included, but no explicit module: neither the service module nor, through its `requires transitive`, this library. Once added, the service module's `uses` binds the explicit provider modules. |
 | Everything on the class path | Nothing. `META-INF/services` registers the providers. |
 
-`configure(Class, ...)` calls `Module.addUses`, so this library needs no `uses` of its own for your service; that is
-permission to load it, not resolution of provider modules.
+`configure(Class, ...)` and `providerNames(Class)` call `Module.addUses`, so this library needs no `uses` of its own
+for your service; that is permission to load it, not resolution of provider modules.
+
+### Kotlin
+
+The API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin types it without platform types: names,
+configuration maps and results are non-null, and passing a `String?` or a `Map<String, String?>` is a compile error.
+A Kotlin provider is written like a Java one:
+
+```kotlin
+interface StorageInitializer : ProviderInitializer<Storage>
+
+@ProviderName("memory")
+class MemoryStorageInitializer : StorageInitializer {
+    override fun configurationKeys() = setOf("capacity")
+    override fun initialize(configuration: Map<String, String>) =
+        MemoryStorage(configuration.getValue("capacity").toInt())
+}
+
+val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "memory", mapOf("capacity" to "100"))
+```
+
+- **A provider is a `class`, not an `object`,** on the class path and in a jar without `module-info.java`. An
+  `object` has a private constructor, and `ServiceLoader` then fails every lookup of the service with
+  `ServiceConfigurationError`, not only the lookup of that provider. In a named module with `provides`, an `object`
+  works through a static `provider()` method: `@JvmStatic fun provider() = this`.
 
 ### Errors
 
 | Exception | When |
 |---|---|
-| `ProviderException` | No provider, or more than one, has the name. Or a provider of the service has no `@ProviderName`. The message lists the names that are available. |
+| `ProviderException` | No provider, or more than one, has the name. Or a provider of the service has no `@ProviderName`, or a blank one; `providerNames` fails for the same two reasons. The message lists the names that are available. |
 | `IllegalArgumentException` | The name is blank, or the configuration lacks a key from `configurationKeys()`. |
 | `NullPointerException` | An argument, or a key or value in the configuration, is `null`. |
 | `ServiceConfigurationError` | `ServiceLoader` cannot load or instantiate a provider. |
@@ -137,19 +166,21 @@ permission to load it, not resolution of provider modules.
 | The module `opens` its package | No `opens` |
 | Not available | `configure(ServiceLoader, ...)` |
 
-## Snapshots
+## Releases and SNAPSHOTs
 
-SNAPSHOTs are not published on every merge. When one is published, it is in the Central Portal snapshot repository:
+Releases are on Maven Central only, tagged `v<version>` from 3.0.2 on; how they are made is in
+[releasing](docs/releasing.md).
+
+SNAPSHOTs of the next version are at `https://maven.descoped.io/` (SNAPSHOTs only): `X.Y.Z-SNAPSHOT` from `master`,
+and `X.Y.Z-<branch>-SNAPSHOT` from a branch built on request. Releases are only on Maven Central.
 
 ```xml
-<repositories>
-    <repository>
-        <id>central-portal-snapshots</id>
-        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        <releases><enabled>false</enabled></releases>
-        <snapshots><enabled>true</enabled></snapshots>
-    </repository>
-</repositories>
+<repository>
+    <id>descoped-snapshots-public</id>
+    <url>https://maven.descoped.io/</url>
+    <releases><enabled>false</enabled></releases>
+    <snapshots><enabled>true</enabled></snapshots>
+</repository>
 ```
 
 ## Building

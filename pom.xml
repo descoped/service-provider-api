@@ -14,6 +14,11 @@
     <url>https://github.com/descoped/service-provider-api</url>
     <inceptionYear>2019</inceptionYear>
 
+    <organization>
+        <name>Descoped</name>
+        <url>https://descoped.io</url>
+    </organization>
+
     <properties>
         <java.version>17</java.version>
         <maven.compiler.release>${java.version}</maven.compiler.release>
@@ -23,6 +28,7 @@
              release:prepare sets it to the release time. -->
         <project.build.outputTimestamp>2026-11-17T14:05:37Z</project.build.outputTimestamp>
 
+        <jspecify.version>1.0.1</jspecify.version>
         <junit.version>6.1.3</junit.version>
     </properties>
 
@@ -38,6 +44,8 @@
             <name>Ove Ranheim</name>
             <email>ove.ranheim@gmail.com</email>
             <url>https://www.linkedin.com/in/overanheim/</url>
+            <organization>Descoped</organization>
+            <organizationUrl>https://descoped.io</organizationUrl>
         </developer>
     </developers>
 
@@ -51,19 +59,24 @@
     <scm>
         <connection>scm:git:git://github.com/descoped/service-provider-api.git</connection>
         <developerConnection>scm:git:git@github.com:descoped/service-provider-api.git</developerConnection>
-        <url>https://github.com/descoped/service-provider-api/tree/master</url>
+        <url>https://github.com/descoped/service-provider-api</url>
         <tag>HEAD</tag>
     </scm>
 
-    <!-- Snapshots go to the Central Portal snapshot repository; releases go through the Central Portal by
-         central-publishing-maven-plugin (profile `central`). Server id `central` holds the Portal user token and,
-         for Maven 3.10, lists https://central.sonatype.com in repositoryOrigins. Nothing is published from CI. -->
-    <distributionManagement>
-        <snapshotRepository>
-            <id>central</id>
-            <url>https://central.sonatype.com/repository/maven-snapshots/</url>
-        </snapshotRepository>
-    </distributionManagement>
+    <!-- SNAPSHOTs are read from Descoped's public SNAPSHOT repository; Maven Central stays the implicit default for
+         releases. Never the id `descoped-snapshots` here: that server holds the publishing token. -->
+    <repositories>
+        <repository>
+            <id>descoped-snapshots-public</id>
+            <url>https://maven.descoped.io/</url>
+            <releases>
+                <enabled>false</enabled>
+            </releases>
+            <snapshots>
+                <enabled>true</enabled>
+            </snapshots>
+        </repository>
+    </repositories>
 
     <dependencyManagement>
         <dependencies>
@@ -77,8 +90,15 @@
         </dependencies>
     </dependencyManagement>
 
-    <!-- No runtime dependencies: the library uses java.util.ServiceLoader only. -->
+    <!-- No runtime dependencies: the library uses java.util.ServiceLoader only. JSpecify holds only the nullness
+         annotations (@NullMarked), for Kotlin and null checkers; it is a normal dependency, as JSpecify asks, so the
+         annotations reach users' compilers, and the module requires it `static`, so nothing needs it at run time. -->
     <dependencies>
+        <dependency>
+            <groupId>org.jspecify</groupId>
+            <artifactId>jspecify</artifactId>
+            <version>${jspecify.version}</version>
+        </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>
             <artifactId>junit-jupiter</artifactId>
@@ -87,19 +107,42 @@
     </dependencies>
 
     <profiles>
-        <!-- Publishing to Maven Central through the Central Portal.
-             Snapshot (no signing needed): ./mvnw deploy -P central,secrets
-             (server `central` in ~/.m2/settings.xml with https://central.sonatype.com in repositoryOrigins)
-             Release (Ove approves each one): ./mvnw release:prepare release:perform -P secrets
-             Releases are uploaded with autoPublish=false and published by hand in the Portal. -->
+        <!-- Releases go only to Maven Central, through the Central Portal; SNAPSHOTs never do: CI's snapshot job
+             publishes them to maven.descoped.io and names that target on its command line.
+             The `secrets` profile is not in this pom: it lives in the owner's ~/.m2/settings.xml and loads the
+             Portal token (server `central`, with https://central.sonatype.com in repositoryOrigins for Maven 3.10).
+             Release (Ove approves each one): ./mvnw release:prepare release:perform -P secrets, tag v<version>.
+             Releases are uploaded with autoPublish=false and published by hand in the Portal.
+             The steps: docs/releasing.md. -->
         <profile>
             <id>central</id>
             <build>
                 <plugins>
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
+                        <artifactId>maven-enforcer-plugin</artifactId>
+                        <executions>
+                            <execution>
+                                <id>only-releases-to-central</id>
+                                <goals>
+                                    <goal>enforce</goal>
+                                </goals>
+                                <configuration>
+                                    <rules>
+                                        <requireReleaseVersion>
+                                            <message>Only releases go to Maven Central; SNAPSHOTs go to maven.descoped.io (published by CI).</message>
+                                        </requireReleaseVersion>
+                                        <requireReleaseDeps>
+                                            <message>A release has no SNAPSHOT dependency.</message>
+                                        </requireReleaseDeps>
+                                    </rules>
+                                </configuration>
+                            </execution>
+                        </executions>
+                    </plugin>
+                    <plugin>
+                        <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-source-plugin</artifactId>
-                        <version>3.4.0</version>
                         <executions>
                             <execution>
                                 <id>attach-sources</id>
@@ -130,6 +173,9 @@
                             <publishingServerId>central</publishingServerId>
                             <autoPublish>false</autoPublish>
                             <waitUntil>validated</waitUntil>
+                            <!-- MD5 and SHA-1 only, the checksums Central requires: SHA-256 and SHA-512 add two files
+                                 per artifact to the namespace's monthly file count. -->
+                            <checksums>required</checksums>
                         </configuration>
                     </plugin>
                 </plugins>
@@ -208,6 +254,34 @@
     </profiles>
 
     <build>
+        <pluginManagement>
+            <plugins>
+                <!-- Sources for releases (profile central) and SNAPSHOTs (CI's snapshot job). -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-source-plugin</artifactId>
+                    <version>3.4.0</version>
+                </plugin>
+                <!-- Used by src/it/consumer/run.sh (dependency:build-classpath). -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-dependency-plugin</artifactId>
+                    <version>3.11.0</version>
+                </plugin>
+                <!-- Used by CI's snapshot job (help:evaluate, versions:set). -->
+                <plugin>
+                    <groupId>org.apache.maven.plugins</groupId>
+                    <artifactId>maven-help-plugin</artifactId>
+                    <version>3.6.0</version>
+                </plugin>
+                <plugin>
+                    <groupId>org.codehaus.mojo</groupId>
+                    <artifactId>versions-maven-plugin</artifactId>
+                    <version>2.25.3</version>
+                </plugin>
+            </plugins>
+        </pluginManagement>
+
         <plugins>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
@@ -266,7 +340,7 @@
                 <artifactId>maven-release-plugin</artifactId>
                 <version>3.3.1</version>
                 <configuration>
-                    <tagNameFormat>@{project.version}</tagNameFormat>
+                    <tagNameFormat>v@{project.version}</tagNameFormat>
                     <releaseProfiles>central,sign</releaseProfiles>
                     <goals>deploy</goals>
                 </configuration>
