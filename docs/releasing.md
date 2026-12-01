@@ -21,7 +21,7 @@ A release is two things, in this order:
 
 1. **Maven Central**: `io.descoped.spi:service-provider-api` with sources, Javadoc and GPG signatures. Signed and
    uploaded from the owner's machine; CI never publishes to Central.
-2. **The GitHub release** for the tag `v<version>`, for example `v3.0.2`, made once the version is on Central.
+2. **The GitHub release** for the tag `v<version>`, for example `v3.1.1`, made once the version is on Central.
 
 The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their tags: `3.0.0`, `3.0.1`, and
 `service-provider-api-2.0.0`.
@@ -47,24 +47,32 @@ The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their ta
 ./mvnw release:prepare
 ```
 
-It asks for the release version (`3.0.2`), the tag (`v3.0.2`) and the next development version
-(`3.0.3-SNAPSHOT`). It builds and tests, commits the release version, tags it, commits the next SNAPSHOT and pushes
-both commits and the tag. The tag push runs CI on the tag.
+It asks for the release version (`3.1.1`), the tag (`v3.1.1`) and the next development version
+(`3.1.2-SNAPSHOT`). It builds and tests, commits the release version, tags it, commits the next SNAPSHOT and pushes
+both commits and the tag. The tag push runs CI on the tag. Then `./mvnw release:clean` removes the files it leaves
+(`release.properties`, `pom.xml.releaseBackup`).
 
-### 2. Perform: sign and upload to Central
+### 2. Sign and upload to Central
 
 ```sh
-./mvnw release:perform -P secrets
+java -version
+git worktree add ../service-provider-api-v3.1.1 v3.1.1
+cd ../service-provider-api-v3.1.1
+./mvnw -P central,sign,secrets deploy
+cd - && git worktree remove ../service-provider-api-v3.1.1
 ```
 
-It checks out the tag into `target/checkout` and runs `deploy -P central,sign`: the artifacts are signed with your
-GPG key (gpg-agent asks for the passphrase) and the bundle is uploaded to the Central Portal. It is not published:
-`autoPublish=false`, and the upload waits until the Portal has validated it. The log ends with the deployment id and
-`has been validated`.
+Never `release:perform`: for its forked build it writes the settings, with the Portal token in plain text, to a
+temporary `release-settings*.xml` (tested 2026-12-01). A deploy from a checkout of the tag does the same work and
+writes no settings file. `release:prepare` writes such a file too, but it runs without `-P secrets`, so
+`~/.mavenrc` decrypts no token and the file holds only the unresolved `${env.…}` references.
 
-Prepare and perform can run in one command, in batch mode with the versions given:
-`./mvnw -B release:prepare release:perform -P secrets -DreleaseVersion=3.0.2 -Dtag=v3.0.2
--DdevelopmentVersion=3.0.3-SNAPSHOT`.
+It builds the tag with the profiles `central` and `sign`: the artifacts are signed with your GPG key (gpg-agent asks
+for the passphrase) and the bundle is uploaded to the Central Portal. It is not published: `autoPublish=false`, and
+the upload waits until the Portal has validated it. The log ends with the deployment id and `has been validated`.
+
+Prepare can run in batch mode with the versions given:
+`./mvnw -B release:prepare -DreleaseVersion=3.1.1 -DdevelopmentVersion=3.1.2-SNAPSHOT`.
 
 Any JDK 17 or newer builds the release; the class files are Java 17 either way. The JDK's major version goes into
 `Build-Jdk-Spec` in the jars' manifests, and reproducing the jars needs the same JDK (the same patch version if a hash
@@ -81,11 +89,10 @@ Central can never be changed or removed. It is on `repo1.maven.org` after it is 
 Once the version is on `repo1.maven.org`:
 
 ```sh
-gh release create v3.0.2 --verify-tag --title 3.0.2 --generate-notes --notes-start-tag 3.0.1
+gh release create v3.1.1 --verify-tag --title v3.1.1 --generate-notes
 ```
 
-`--notes-start-tag` names the previous release's tag; from the second `v` release on, `--generate-notes` finds it by
-itself. Add to the notes what changed for users and the JDK the release was built on, with its full version (from
+`--generate-notes` starts from the previous `v` tag. Add to the notes what changed for users and the JDK the release was built on, with its full version (from
 `java -version`, for example `27.0.1`).
 
 Then update the version in the README's Usage section, in a pull request.
@@ -94,13 +101,12 @@ Then update the version in the README's Usage section, in a pull request.
 
 - **`release:prepare` fails before it pushes**: `./mvnw release:rollback`, fix, and prepare again.
 - **`release:prepare` fails after it pushed the tag**: don't roll back. If nothing was uploaded to the Portal yet, fix
-  forward: run `release:perform -P secrets` on the tag (`-Dtag=v<version>`), or, if the tag itself is wrong, delete
+  forward: run step 2 on the tag, or, if the tag itself is wrong, delete
   it on GitHub and locally (`git push --delete origin v<version>`, `git tag -d v<version>`), revert the two release
   commits in a pull request and prepare again. Once a deployment for the version is published, the version is
   final: fix in the next one.
-- **`release:perform` fails, or the Portal rejects the deployment**: drop the deployment in the Portal, if there is one,
-  fix, and run `release:perform -P secrets` again. `release.properties` still points at the tag, so it builds the same
-  tag; without it, name the tag: `-Dtag=v<version>`. The tag was tested by `release:prepare`, so a rerun can skip the
-  tests: `-Darguments=-DskipTests`. Nothing is public until you press Publish.
+- **The deploy fails, or the Portal rejects the deployment**: look in the Portal under Deployments first, drop a failed
+  deployment, fix, and run step 2 again. The tag was tested by `release:prepare`, so a rerun can skip the tests
+  (`./mvnw -P central,sign,secrets -DskipTests deploy`). Nothing is public until you press Publish.
 - **The upload fails with `401`**: the token was not sent. Check the `central` server and its `repositoryOrigins` in
   `settings.xml`, that the run had `-P secrets`, and that the token is still valid.
