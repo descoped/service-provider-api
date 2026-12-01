@@ -262,12 +262,13 @@
                     <artifactId>maven-source-plugin</artifactId>
                     <version>3.4.0</version>
                 </plugin>
-                <!-- Used by CI's snapshot job (help:evaluate, versions:set). -->
+                <!-- Used by src/it/consumer/run.sh (dependency:build-classpath). -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-dependency-plugin</artifactId>
                     <version>3.11.0</version>
                 </plugin>
+                <!-- Used by CI's snapshot job (help:evaluate, versions:set). -->
                 <plugin>
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-help-plugin</artifactId>

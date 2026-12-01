@@ -140,8 +140,8 @@ val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "me
   `ServiceConfigurationError`, not only the lookup of that provider. In a named module with `provides`, an `object`
   works through a static `provider()` method: `@JvmStatic fun provider() = this`.
 - **On the module path without `module-info.java`** (the application as an automatic module), start with
-  `--add-modules kotlin.stdlib,<service module>`. The JVM resolves only the modules that are required from the one it
-  starts, and an automatic module requires none: neither the Kotlin standard library nor the service module. With a
+  `--add-modules kotlin.stdlib,<service module>`. An automatic module resolves the other automatic modules but no
+  explicit module, and both the Kotlin standard library and the service module are explicit. With a
   `module-info.java` that `requires` them, or on the class path, no flag is needed.
 
 ### Errors
