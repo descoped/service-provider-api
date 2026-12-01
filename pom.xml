@@ -5,7 +5,6 @@
     <groupId>io.descoped.spi</groupId>
     <artifactId>service-provider-api</artifactId>
     <version>3.0.2-SNAPSHOT</version>
-    <packaging>jar</packaging>
 
     <name>Service Provider API</name>
     <description>Selects a java.util.ServiceLoader provider by name and initializes it from a configuration map, for
@@ -170,9 +169,6 @@
                         <version>0.12.0</version>
                         <extensions>true</extensions>
                         <configuration>
-                            <publishingServerId>central</publishingServerId>
-                            <autoPublish>false</autoPublish>
-                            <waitUntil>validated</waitUntil>
                             <!-- MD5 and SHA-1 only, the checksums Central requires: SHA-256 and SHA-512 add two files
                                  per artifact to the namespace's monthly file count. -->
                             <checksums>required</checksums>
@@ -194,7 +190,6 @@
                         <executions>
                             <execution>
                                 <id>sign-artifacts</id>
-                                <phase>verify</phase>
                                 <goals>
                                     <goal>sign</goal>
                                 </goals>
@@ -342,7 +337,6 @@
                 <configuration>
                     <tagNameFormat>v@{project.version}</tagNameFormat>
                     <releaseProfiles>central,sign</releaseProfiles>
-                    <goals>deploy</goals>
                 </configuration>
             </plugin>
 
