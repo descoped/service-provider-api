@@ -11,7 +11,9 @@ Selects a `java.util.ServiceLoader` provider by name and initializes it from a c
 registered the standard way: `provides` in `module-info.java`, or a `META-INF/services` file on the class path.
 
 - Java 17 or newer; a named JPMS module, `io.descoped.service.provider.api`, that also works on the class path.
-- No runtime dependencies, nothing logged.
+- No runtime dependencies, nothing logged. The one dependency, JSpecify, holds the nullness annotations that Kotlin
+  and null checkers read; nothing needs it at run time.
+- Kotlin: the API is null-marked, so Kotlin sees non-null types (see [Kotlin](#kotlin)).
 - Only the chosen provider is instantiated: the name is read from the provider class through
   `ServiceLoader.Provider.type()`.
 - Works with named modules, automatic modules and the class path, for the library, the service and the providers.
@@ -113,6 +115,34 @@ The provider receives an unmodifiable copy of the configuration, with every requ
 
 `configure(Class, ...)` and `providerNames(Class)` call `Module.addUses`, so this library needs no `uses` of its own
 for your service; that is permission to load it, not resolution of provider modules.
+
+### Kotlin
+
+The API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin types it without platform types: names,
+configuration maps and results are non-null, and passing a `String?` or a `Map<String, String?>` is a compile error.
+A Kotlin provider is written like a Java one:
+
+```kotlin
+interface StorageInitializer : ProviderInitializer<Storage>
+
+@ProviderName("memory")
+class MemoryStorageInitializer : StorageInitializer {
+    override fun configurationKeys() = setOf("capacity")
+    override fun initialize(configuration: Map<String, String>) =
+        MemoryStorage(configuration.getValue("capacity").toInt())
+}
+
+val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "memory", mapOf("capacity" to "100"))
+```
+
+- **A provider is a `class`, not an `object`,** on the class path and in a jar without `module-info.java`. An
+  `object` has a private constructor, and `ServiceLoader` then fails every lookup of the service with
+  `ServiceConfigurationError`, not only the lookup of that provider. In a named module with `provides`, an `object`
+  works through a static `provider()` method: `@JvmStatic fun provider() = this`.
+- **On the module path without `module-info.java`** (the application as an automatic module), start with
+  `--add-modules kotlin.stdlib,<service module>`. The JVM resolves only the modules that are required from the one it
+  starts, and an automatic module requires none: neither the Kotlin standard library nor the service module. With a
+  `module-info.java` that `requires` them, or on the class path, no flag is needed.
 
 ### Errors
 
