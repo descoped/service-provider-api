@@ -22,7 +22,7 @@ registered the standard way: `provides` in `module-info.java`, or a `META-INF/se
 <dependency>
     <groupId>io.descoped.spi</groupId>
     <artifactId>service-provider-api</artifactId>
-    <version>3.0.1</version>
+    <version>3.1.0</version>
 </dependency>
 ```
 
@@ -168,7 +168,7 @@ val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "me
 
 ## Releases and SNAPSHOTs
 
-Releases are on Maven Central only, tagged `v<version>` from 3.0.2 on; how they are made is in
+Releases are on Maven Central only, tagged `v<version>` from 3.1.0 on; how they are made is in
 [releasing](docs/releasing.md).
 
 SNAPSHOTs of the next version are at `https://maven.descoped.io/` (SNAPSHOTs only): `X.Y.Z-SNAPSHOT` from `master`,
@@ -185,14 +185,14 @@ and `X.Y.Z-<branch>-SNAPSHOT` from a branch built on request. Releases are only 
 
 ## Building
 
-Build with JDK 17 or newer. `./mvnw` (the Maven Wrapper) downloads the pinned Maven, 3.10.1, and checks its SHA-256;
+Build with JDK 17 or newer. `./mvnw` (the Maven Wrapper) downloads the pinned Maven, 3.10.2, and checks its SHA-256;
 a Maven of your own works too if it is 3.6.3 or newer (not Maven 4 yet).
 
 Builds are reproducible from 3.0.1 on: the jars from a release tag are byte for byte the ones on Maven
 Central. Build with the same major JDK as the release (`Build-Jdk-Spec` in the jar's manifest; if a hash differs, try
 the same patch version) from an LF checkout (`.gitattributes` enforces it):
 `git checkout <tag> && ./mvnw -P central package -DskipTests`, then compare the SHA-256 of `target/*.jar` (main, sources
-and javadoc) with the `.sha256` files on repo1.maven.org. The `.asc` signatures are not reproducible; check them with
+and javadoc) with the hashes in the GitHub release's notes. The `.asc` signatures are not reproducible; check them with
 `gpg --verify` instead.
 
 ```sh

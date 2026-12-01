@@ -23,7 +23,7 @@ A release is two things, in this order:
    uploaded from the owner's machine; CI never publishes to Central.
 2. **The GitHub release** for the tag `v<version>`, for example `v3.0.2`, made once the version is on Central.
 
-The tag is the version with a `v`, from 3.0.2 on. Earlier releases keep their tags: `3.0.0`, `3.0.1`, and
+The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their tags: `3.0.0`, `3.0.1`, and
 `service-provider-api-2.0.0`.
 
 ## Before a release
