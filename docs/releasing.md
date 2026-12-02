@@ -30,8 +30,9 @@ The tag is the version with a `v`, from 3.1.0 on. Earlier releases keep their ta
 
 - `master` is green: CI, the JPMS smoke test and SonarCloud.
 - `~/.m2/settings.xml` has the server `central` with the Central Portal token and
-  `<repositoryOrigins>https://central.sonatype.com</repositoryOrigins>`. Maven 3.10 only sends a server's credentials
-  to the hosts it knows for that id. The owner's `secrets` profile (`-P secrets`) loads the token.
+  `<repositoryOrigins><repositoryOrigin>https://central.sonatype.com</repositoryOrigin></repositoryOrigins>`. Maven
+  3.10 only sends a server's credentials to the hosts it knows for that id. The owner's `secrets` profile
+  (`-P secrets`) loads the token.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 1 of the namespace's releases
   and 16 of its files (the jar, sources, Javadoc and POM, each with a signature, an MD5 and a SHA-1; another attached
   artifact adds 4). `-DskipUpload=true` on a `-P central` deploy builds
