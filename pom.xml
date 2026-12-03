@@ -97,6 +97,9 @@
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
             <version>${jspecify.version}</version>
+            <!-- Only this library's build needs it: users get no extra jar, and Kotlin reads @NullMarked from the
+                 class files. Whoever wants JSpecify's annotations in their own code adds the dependency. -->
+            <optional>true</optional>
         </dependency>
         <dependency>
             <groupId>org.junit.jupiter</groupId>

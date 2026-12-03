@@ -11,8 +11,8 @@ Selects a `java.util.ServiceLoader` provider by name and initializes it from a c
 registered the standard way: `provides` in `module-info.java`, or a `META-INF/services` file on the class path.
 
 - Java 17 or newer; a named JPMS module, `io.descoped.service.provider.api`, that also works on the class path.
-- No runtime dependencies, nothing logged. The one dependency, JSpecify, holds the nullness annotations that Kotlin
-  and null checkers read; nothing needs it at run time.
+- No dependencies, nothing logged. The library is built with JSpecify's nullness annotations, an optional dependency
+  that does not reach your project: Kotlin reads the annotations from the library's class files.
 - Kotlin: the API is null-marked, so Kotlin sees non-null types (see [Kotlin](#kotlin)).
 - Only the chosen provider is instantiated: the name is read from the provider class through
   `ServiceLoader.Provider.type()`.
@@ -120,6 +120,7 @@ for your service; that is permission to load it, not resolution of provider modu
 
 The API is `@NullMarked` ([JSpecify](https://jspecify.dev)), so Kotlin types it without platform types: names,
 configuration maps and results are non-null, and passing a `String?` or a `Map<String, String?>` is a compile error.
+This needs no JSpecify dependency in your project; add one only to use its annotations in your own code.
 A Kotlin provider is written like a Java one:
 
 ```kotlin

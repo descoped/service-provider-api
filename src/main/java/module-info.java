@@ -3,9 +3,9 @@
  * {@link io.descoped.service.provider.api.ProviderConfigurator}.
  */
 module io.descoped.service.provider.api {
-    // The nullness annotations: read by compilers (transitive, so modules that use this one see them), not needed
-    // at run time (static).
-    requires static transitive org.jspecify;
+    // The nullness annotations: needed only to compile this module (static). Not transitive: users compile without
+    // JSpecify, and Kotlin reads the annotations from this module's class files.
+    requires static org.jspecify;
 
     exports io.descoped.service.provider.api;
 }
