@@ -112,7 +112,7 @@
              The `secrets` profile is not in this pom: it lives in the owner's ~/.m2/settings.xml and loads the
              Portal token (server `central`, with https://central.sonatype.com in repositoryOrigins for Maven 3.10).
              Release (Ove approves each one): ./mvnw release:prepare (tag v<version>), then deploy -P central,sign,secrets
-             from a worktree of the tag; never release:perform, which writes the token to a temporary file.
+             from a clone of the tag; never release:perform, which writes the token to a temporary file.
              Releases are uploaded with autoPublish=false and published by hand in the Portal.
              The steps: docs/releasing.md. -->
         <profile>

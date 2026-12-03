@@ -22,7 +22,7 @@ registered the standard way: `provides` in `module-info.java`, or a `META-INF/se
 <dependency>
     <groupId>io.descoped.spi</groupId>
     <artifactId>service-provider-api</artifactId>
-    <version>3.1.0</version>
+    <version>3.1.1</version>
 </dependency>
 ```
 
