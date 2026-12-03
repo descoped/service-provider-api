@@ -15,8 +15,9 @@ when behaviour changes.
 - **Java 17 baseline** (`maven.compiler.release` 17): every class file is Java 17 whatever JDK builds it. CI builds
   and tests on JDK 17 only, in one job (`ci.yml`). Nothing above Java 17 in main, test or `src/it` code.
 - **JPMS first.** Exported: `io.descoped.service.provider.api` only, no `opens`. The module requires nothing beyond
-  `java.base` at run time: its one other `requires` is `static transitive org.jspecify`, the nullness annotations
-  (`jdeps --check` in the smoke test, whose `java` runs have no JSpecify on any path).
+  `java.base` at run time: its one other `requires` is `static org.jspecify`, the nullness annotations, needed only
+  to compile the library. Never `transitive`: modules that use the library compile without JSpecify (the smoke test's
+  consumers compile and run without it; only its `jdeps --check` has it).
 - **Java service-loading standards.** Providers are found with `java.util.ServiceLoader` only: `provides` on the module
   path, `META-INF/services` on the class path. No class-path scanning, no reflection beyond reading the annotation
   from `ServiceLoader.Provider.type()`. Only the chosen provider is instantiated. `configure(Class, ...)` declares the
@@ -25,8 +26,9 @@ when behaviour changes.
   service. Documentation must not say otherwise. `configure(ServiceLoader, ...)` leaves the loader to the caller.
   Providers in automatic modules (`META-INF/services`) are supported and need a public no-argument constructor.
 - **No runtime dependencies** and no logging. Adding a dependency is the owner's decision. The one dependency is
-  JSpecify (owner's decision, 2026-12-01, for Kotlin users), annotations only: a normal Maven dependency, as JSpecify
-  asks, so users' compilers see it; `requires static` so nothing needs it at run time.
+  JSpecify (owner's decision, 2026-12-01, for Kotlin users), annotations only, and `<optional>true</optional>` (owner's
+  decision, 2026-12-03): users get no extra jar, and Kotlin reads `@NullMarked` from the class files without it
+  (kotlinc 2.4.21). Java users see no warnings without it.
 - **Null-marked API.** The package is `@NullMarked`: nothing in the API is `null`, and Kotlin sees non-null types. A
   new parameter or return value that may be `null` is annotated `@Nullable`; `null` arguments fail with
   `NullPointerException`.

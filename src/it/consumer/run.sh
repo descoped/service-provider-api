@@ -9,7 +9,8 @@
 #
 # Runs on the module path, where service binding resolves both provider modules; then with the application as an
 # automatic module (a jar without module-info), started with --add-modules for the service module; then on the class
-# path, where META-INF/services registers the providers instead. JSpecify is on the path only to compile; no run has it.
+# path, where META-INF/services registers the providers instead. Only jdeps has JSpecify: the consumers
+# compile and run without it, as users of the library do.
 set -euo pipefail
 
 root=$(cd "$(dirname "$0")/../../.." && pwd)
@@ -19,18 +20,14 @@ cd "$root"
 
 version=$(sed -n 's/^version=//p' target/maven-archiver/pom.properties)
 jar="target/service-provider-api-$version.jar"
-# JSpecify (the nullness annotations) is needed to compile against the library, as Maven and Gradle provide it, and
-# never to run: every java command below runs without it.
-./mvnw --batch-mode --quiet dependency:build-classpath -Dmdep.includeScope=compile -Dmdep.outputFile=target/compile.classpath
-jspecify=$(cat target/compile.classpath)
 
 rm -rf "$out"
 mkdir -p "$out/classes" "$out/auto"
-javac --release 17 -Xlint:all -Werror --module-path "$jar:$jspecify" --module-source-path "$it/src" \
+javac --release 17 -Xlint:all -Werror --module-path "$jar" --module-source-path "$it/src" \
     -d "$out/classes" $(find "$it/src" -name '*.java')
 cp -R "$it/src/consumer.greeting.hello/META-INF" "$out/classes/consumer.greeting.hello/"
 
-javac --release 17 -Xlint:all -Werror --class-path "$jar:$jspecify:$out/classes/consumer.greeting" \
+javac --release 17 -Xlint:all -Werror --class-path "$jar:$out/classes/consumer.greeting" \
     -d "$out/auto" $(find "$it/auto" -name '*.java')
 cp -R "$it/auto/META-INF" "$out/auto/"
 auto="$out/greeting-auto.jar"
@@ -40,7 +37,9 @@ echo "== library module descriptor"
 jar --describe-module --file "$jar"
 
 echo "== jdeps: requires that are missing or unused"
-jdeps --multi-release 17 --module-path "$jar:$jspecify" --check io.descoped.service.provider.api
+# jdeps checks the library itself, which is compiled against JSpecify: only this step has it.
+./mvnw --batch-mode --quiet dependency:build-classpath -Dmdep.includeScope=compile -Dmdep.outputFile=target/compile.classpath
+jdeps --multi-release 17 --module-path "$jar:$(cat target/compile.classpath)" --check io.descoped.service.provider.api
 
 echo "== automatic provider module"
 jar --describe-module --file "$auto"
