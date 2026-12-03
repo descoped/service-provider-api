@@ -89,16 +89,14 @@
         </dependencies>
     </dependencyManagement>
 
-    <!-- No runtime dependencies: the library uses java.util.ServiceLoader only. JSpecify holds only the nullness
-         annotations (@NullMarked), for Kotlin and null checkers; it is a normal dependency, as JSpecify asks, so the
-         annotations reach users' compilers, and the module requires it `static`, so nothing needs it at run time. -->
+    <!-- No dependencies for users: the library uses java.util.ServiceLoader only. JSpecify holds only the nullness
+         annotations (@NullMarked); it is optional and the module requires it `static`, so it reaches neither users'
+         builds nor the run time. Kotlin reads @NullMarked from the class files. -->
     <dependencies>
         <dependency>
             <groupId>org.jspecify</groupId>
             <artifactId>jspecify</artifactId>
             <version>${jspecify.version}</version>
-            <!-- Only this library's build needs it: users get no extra jar, and Kotlin reads @NullMarked from the
-                 class files. Whoever wants JSpecify's annotations in their own code adds the dependency. -->
             <optional>true</optional>
         </dependency>
         <dependency>
