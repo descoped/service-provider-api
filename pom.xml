@@ -4,7 +4,7 @@
 
     <groupId>io.descoped.spi</groupId>
     <artifactId>service-provider-api</artifactId>
-    <version>3.1.1-SNAPSHOT</version>
+    <version>3.1.1</version>
 
     <name>Service Provider API</name>
     <description>Selects a java.util.ServiceLoader provider by name and initializes it from a configuration map, for
@@ -25,7 +25,7 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <!-- Reproducible builds: every jar entry gets this time, so the same tag builds the same bytes.
              release:prepare sets it to the release time. -->
-        <project.build.outputTimestamp>2026-12-01T16:31:57Z</project.build.outputTimestamp>
+        <project.build.outputTimestamp>2026-12-03T09:06:02Z</project.build.outputTimestamp>
 
         <jspecify.version>1.0.1</jspecify.version>
         <junit.version>6.1.3</junit.version>
@@ -59,7 +59,7 @@
         <connection>scm:git:git://github.com/descoped/service-provider-api.git</connection>
         <developerConnection>scm:git:git@github.com:descoped/service-provider-api.git</developerConnection>
         <url>https://github.com/descoped/service-provider-api</url>
-        <tag>HEAD</tag>
+        <tag>v3.1.1</tag>
     </scm>
 
     <!-- SNAPSHOTs are read from Descoped's public SNAPSHOT repository; Maven Central stays the implicit default for
