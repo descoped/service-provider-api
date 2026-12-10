@@ -13,7 +13,8 @@ when behaviour changes.
 ## Invariants (never violate)
 
 - **Java 17 baseline** (`maven.compiler.release` 17): every class file is Java 17 whatever JDK builds it. CI builds
-  and tests on JDK 17 only, in one job (`ci.yml`). Nothing above Java 17 in main, test or `src/it` code.
+  and tests on JDK 17 only, in one job (`ci.yml`); the Release workflow builds the tag, without tests, on the release
+  JDK (`release.yml`). Nothing above Java 17 in main, test or `src/it` code.
 - **JPMS first.** Exported: `io.descoped.service.provider.api` only, no `opens`. The module requires nothing beyond
   `java.base` at run time: its one other `requires` is `static org.jspecify`, the nullness annotations, needed only
   to compile the library. Never `transitive`: modules that use the library compile without JSpecify (the smoke test's

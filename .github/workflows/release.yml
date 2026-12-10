@@ -6,7 +6,7 @@ name: Release
 #   gh workflow run release.yml -f version=1.2.3                          # 1. Maven Central
 #   gh workflow run release.yml -f version=1.2.3 -f step=github-release   # 2. once it is on Maven Central
 #
-# 1. Maven Central: checks the version's CHANGELOG section on the tag, builds the tag on JDK 27, signs every
+# 1. Maven Central: checks the version's CHANGELOG section on the tag, builds the tag on JDK 27.0.1, signs every
 #    artifact with the release signing subkey (GPG_SIGNING_KEY and GPG_PASSPHRASE), uploads the bundle with the
 #    Central Portal token (CENTRAL_TOKEN_USER, CENTRAL_TOKEN_PASSWORD) and waits until the Portal has validated it;
 #    the Portal then publishes it by itself (autoPublish). A version already on Central is not uploaded again. No
@@ -101,7 +101,7 @@ jobs:
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880  # v6.3.0
         if: steps.published.outputs.yes != 'true'
         with:
-          java-version: '27'
+          java-version: '27.0.1'
           distribution: temurin
           # No Maven cache: the signing key and the Portal token are in this job, so its plugins come fresh from
           # Maven Central, never from a cache another workflow wrote

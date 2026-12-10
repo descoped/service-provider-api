@@ -20,18 +20,19 @@ endpoint's origin; the account and the endpoint are masked in the log.
 
 A release is these things, in this order:
 
-1. **Maven Central**: `io.descoped.spi:service-provider-api`, with sources, Javadoc and GPG signatures. The `Release` workflow signs them
-   with the release signing subkey, uploads them and lets the Portal publish them.
+1. **Maven Central**: `io.descoped.spi:service-provider-api`, with sources, Javadoc and GPG signatures. The `Release`
+   workflow signs them with the release signing subkey, uploads them and lets the Portal publish them.
 2. **The GitHub release** for the tag `v<version>`, for example `v3.1.2`, with the version's section of
    `CHANGELOG.md` as its notes. A second run of the `Release` workflow (step `github-release`) publishes it once the
    version is on Central.
 
-The tag is the version with a `v`. Earlier releases keep their tags: `3.0.0`, `3.0.1`, `service-provider-api-2.0.0` and older.
+The tag is the version with a `v`. Earlier releases keep their tags: `3.0.0`, `3.0.1`, `service-provider-api-2.0.0` and
+older.
 
 ## Before a release
 
-- `master` is green: CI (build, tests, Javadoc and the JPMS consumer smoke test) and SonarCloud. The release runs no tests
-  after `release:prepare`.
+- `master` is green: CI (build, tests, Javadoc and the JPMS consumer smoke test) and SonarCloud. The release runs no
+  tests after `release:prepare`.
 - `CHANGELOG.md` has a section `## <version>`, which becomes the GitHub release's notes. Write it for the people who
   use the library: a sentence on what the release brings, the highlights and why they matter, what to do when
   upgrading from the last version, and the main fixes in a line each. Leave out internals; the commits and the docs
@@ -39,9 +40,9 @@ The tag is the version with a `v`. Earlier releases keep their tags: `3.0.0`, `3
 - The organization secrets the `Release` workflow uses reach this repository: `GPG_SIGNING_KEY` and `GPG_PASSPHRASE`
   (a signing subkey of the owner's key, whose public key with the subkey and the owner's user ID, the email verified
   there, is on `keys.openpgp.org`), `CENTRAL_TOKEN_USER` and `CENTRAL_TOKEN_PASSWORD` (the Central Portal token).
-  Every run of the workflow, dry or not, refuses any ref but `master`; the `central` step stops before signing
-  if the tag is not in master's history or has no CHANGELOG section for the version. A dry run checks them without uploading: `gh workflow run release.yml --ref master -f version=<version> -f
-  dry_run=true`.
+  Every run of the workflow, dry or not, refuses any ref but `master`; the `central` step stops before signing if
+  the tag is not in master's history or has no CHANGELOG section for the version. A dry run checks them without
+  uploading: `gh workflow run release.yml --ref master -f version=<version> -f dry_run=true`.
 - The Portal's Usage Center (Publishing Settings) has room this month: a release costs 1 of the namespace's
   releases and 16 of its files (each jar module: the jar, sources, Javadoc and POM, each with a signature, an
   MD5 and a SHA-1, 16 files; each `pom` module 4). Read the namespace's row under "Usage by Namespace": it has the
@@ -59,12 +60,12 @@ next=3.1.3-SNAPSHOT        # the development version after it
 ### 1. Prepare: version, tag
 
 ```sh
-java -version 2>&1 | head -1      # JDK 27, the release JDK
+java -version 2>&1 | head -1      # JDK 27.0.1, the release JDK
 ./mvnw -B release:prepare -DreleaseVersion="${version:?}" -DdevelopmentVersion="${next:?}"
 ./mvnw release:clean
 ```
 
-It builds and tests on the JDK `java -version` shows, which must be JDK 27, the one the `Release` workflow
+It builds and tests on the JDK `java -version` shows, which must be JDK 27.0.1, the one the `Release` workflow
 builds the jars on, commits the release version, tags it `v$version`, commits the next SNAPSHOT and
 pushes both commits and the tag to `master` (a protected `master` needs a bypass for the owner). This is the
 release's only test run: its commits carry `[skip ci]`, and CI doesn't run on tags. The next SNAPSHOT goes to
@@ -78,7 +79,7 @@ gh workflow run release.yml -f version="${version:?}"
 gh run watch
 ```
 
-The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it on JDK 27
+The `Release` workflow (`.github/workflows/release.yml`) checks out the tag `v$version` and builds it on JDK 27.0.1
 with the profiles `central` and `sign`, without tests: every artifact is signed with the release signing subkey, and
 the bundle (16 files) is uploaded to the Central Portal. The job waits until the Portal has validated it, a few
 minutes, so a rejected bundle fails the run. The Portal then publishes it by itself (`autoPublish`), in 10 to 60
@@ -98,9 +99,9 @@ The step `github-release` checks that `$version` is on `repo1.maven.org` and fai
 later), then publishes the GitHub release `v$version` with the section `## $version` of `CHANGELOG.md` as its notes.
 
 The build is reproducible (`project.build.outputTimestamp`): the jars are the bytes a rebuild of the tag on JDK
-27 gives.
+27.0.1 gives.
 
-Then set the version in the README's install section to the new release, and publish the next SNAPSHOT: neither the
+Then set the version in the README's Usage section to the new release, and publish the next SNAPSHOT: neither the
 release's commits nor a pull request that changes only Markdown start CI on `master`.
 
 ```sh

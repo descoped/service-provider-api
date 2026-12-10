@@ -14,7 +14,8 @@
 
 No change to the library's code or API since 3.1.1. It is the first release made by the `Release` workflow on
 GitHub Actions: signed with a release signing subkey of the same key as before (fingerprint
-`91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4`) and published to Maven Central.
+`91AC8EF67A3C2615B47B68C7D25CC8C8B6DAF1D4`) and published to Maven Central. Built on JDK 27.0.1 (Temurin), the
+JDK of 3.1.0 and 3.1.1.
 
 ## 3.1.1
 
