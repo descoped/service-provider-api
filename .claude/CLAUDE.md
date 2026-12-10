@@ -13,7 +13,8 @@ when behaviour changes.
 ## Invariants (never violate)
 
 - **Java 17 baseline** (`maven.compiler.release` 17): every class file is Java 17 whatever JDK builds it. CI builds
-  and tests on JDK 17 only, in one job (`ci.yml`). Nothing above Java 17 in main, test or `src/it` code.
+  and tests on JDK 17 only, in one job (`ci.yml`); the Release workflow builds the tag, without tests, on the release
+  JDK (`release.yml`). Nothing above Java 17 in main, test or `src/it` code.
 - **JPMS first.** Exported: `io.descoped.service.provider.api` only, no `opens`. The module requires nothing beyond
   `java.base` at run time: its one other `requires` is `static org.jspecify`, the nullness annotations, needed only
   to compile the library. Never `transitive`: modules that use the library compile without JSpecify (the smoke test's
@@ -34,14 +35,10 @@ when behaviour changes.
   `NullPointerException`.
 - **Always the latest stable version** of every library, plugin and action. Pre-releases only on request. Old and
   outdated code and configuration is removed, not carried along.
-- **Publishing.** Releases go only to Maven Central, through the Central Portal (profiles `central,sign`), from the
-  owner's machine and only with the owner's approval; CI never releases. The tag is `v<version>` (from 3.1.0; earlier
-  tags keep their names). After a release is on Maven Central, update the version in the README's Usage section. How
-  it is done: [releasing](../docs/releasing.md). SNAPSHOTs go only to maven.descoped.io (Descoped's AWS CodeArtifact),
-  from CI's `snapshot` job: on a push to master, or by `workflow_dispatch` on a branch as `X.Y.Z-<branch>-SNAPSHOT`.
-  The job names the target on its command line (`-DaltSnapshotDeploymentRepository`), and the POM has no
-  `distributionManagement` at all: that is what makes a release version fail to deploy there. Never add one. No AWS
-  account ID or CodeArtifact endpoint in any public file (POM, workflow, deployed POM, CI log).
+- **Publishing.** Releases only on the owner's word ("release X.Y.Z" approves every step), to Maven Central, by the
+  `Release` workflow; SNAPSHOTs only from CI to maven.descoped.io. Never add `<distributionManagement>`, and no AWS
+  account ID or CodeArtifact endpoint in any public file (POM, workflow, deployed POM, CI log). The tag is
+  `v<version>` (from 3.1.0; earlier tags keep their names). How: [releasing](../docs/releasing.md).
 
 ## Testing
 

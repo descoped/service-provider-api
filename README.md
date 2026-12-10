@@ -169,11 +169,12 @@ val storage = ProviderConfigurator.configure(StorageInitializer::class.java, "me
 
 ## Releases and SNAPSHOTs
 
-Releases are on Maven Central only, tagged `v<version>` from 3.1.0 on; how they are made is in
-[releasing](docs/releasing.md).
+Releases are on Maven Central only, tagged `v<version>` from 3.1.0 on; what each one changed is in the
+[changelog](CHANGELOG.md), and how they are made in [releasing](docs/releasing.md).
 
-SNAPSHOTs of the next version are at `https://maven.descoped.io/` (SNAPSHOTs only): `X.Y.Z-SNAPSHOT` from `master`,
-and `X.Y.Z-<branch>-SNAPSHOT` from a branch built on request. Releases are only on Maven Central.
+SNAPSHOTs of the next version are at `https://maven.descoped.io/` (SNAPSHOTs only): `X.Y.Z-SNAPSHOT`, from `master`
+only. Builds older than the newest are deleted after 14 days, so depend on `X.Y.Z-SNAPSHOT`, never on a timestamped
+build.
 
 ```xml
 <repository>
@@ -187,7 +188,7 @@ and `X.Y.Z-<branch>-SNAPSHOT` from a branch built on request. Releases are only 
 ## Building
 
 Build with JDK 17 or newer. `./mvnw` (the Maven Wrapper) downloads the pinned Maven, 3.10.2, and checks its SHA-256;
-a Maven of your own works too if it is 3.6.3 or newer (not Maven 4 yet).
+a Maven of your own works too if it is 3.9.0 or newer (not Maven 4 yet).
 
 Builds are reproducible from 3.0.1 on: the jars from a release tag are byte for byte the ones on Maven
 Central. Build with the same major JDK as the release (`Build-Jdk-Spec` in the jar's manifest; if a hash differs, try
